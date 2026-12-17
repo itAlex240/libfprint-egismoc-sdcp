@@ -1,5 +1,35 @@
 
 
+# libfprint-egismoc-sdcp (Community Fork)
+
+Actively maintained fork of [`TenSeventy7/libfprint-egismoc-sdcp`](https://github.com/TenSeventy7/libfprint-egismoc-sdcp) for EgisTec / LighTuning Match-on-Chip fingerprint sensors requiring **SDCP** (e.g. `1c7a:05a1` on Samsung Galaxy Book 3 Pro, `1c7a:0583`, `1c7a:0584`, etc.).
+
+Since the upstream fork has not merged PRs since July 2025, `master` in this repository integrates the key stability, suspend/resume, SDCP, and build fixes from open community pull requests.
+
+## Included Fixes (on top of `TenSeventy7/libfprint-egismoc-sdcp`)
+
+- **Build (`meson.build`):** Link the `egismoc` driver against OpenSSL so `-Ddrivers=egismoc` builds cleanly out of the box.
+- **USB power-down on close** ([PR #18](https://github.com/TenSeventy7/libfprint-egismoc-sdcp/pull/18) by `@itAlex240`): Reset the USB device on close so the sensor powers down cleanly after cancel instead of staying hot.
+- **Periodic sensor refresh during wait** ([PR #19](https://github.com/TenSeventy7/libfprint-egismoc-sdcp/pull/19) by `@itAlex240`): Periodically reset and re-arm the sensor during long identify waits (e.g. lockscreen) to prevent USB timeouts and overheating.
+- **P-256 private key serialization fix** ([PR #20](https://github.com/TenSeventy7/libfprint-egismoc-sdcp/pull/20) by `@itAlex240`): Use `BN_bn2binpad` when serializing the 32-byte P-256 private key to avoid intermittent SDCP failures when leading bytes are zero.
+- **Disable false software overheating** ([PR #21](https://github.com/TenSeventy7/libfprint-egismoc-sdcp/pull/21) by `@itAlex240`): Set `temp_hot_seconds = -1` so `libfprint` does not trigger bogus software cooldown lockouts.
+- **Crash on reopen, stale SDCP claim recovery & claim cache path** ([PR #23](https://github.com/TenSeventy7/libfprint-egismoc-sdcp/pull/23) by `@bobamend`):
+  - Propagate wait-for-finger errors to `task_ssm` to prevent `g_assert (self->task_ssm == NULL)` crashes on reopen (e.g. after cancel or suspend/hibernate).
+  - Automatically reset and recover from stale cached SDCP claims instead of failing identify/enroll.
+  - Store SDCP claim cache under `.libfprint/sdcp/` instead of polluting `/var/lib/fprint/`.
+
+## Building & Testing
+
+```bash
+meson setup build -Ddrivers=egismoc -Ddoc=false -Dinstalled-tests=false
+ninja -C build
+meson test -C build --suite unit-tests
+```
+
+To build all drivers instead of only `egismoc`, omit `-Ddrivers=egismoc`.
+
+---
+
 <div align="center">
 
 # LibFPrint
