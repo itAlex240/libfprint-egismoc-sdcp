@@ -1,0 +1,56 @@
+name: Watch Upstream SDCP MR (!547)
+
+on:
+  schedule:
+    # Every Monday at 09:00 UTC
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  check-upstream:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check Freedesktop libfprint MR !547 status
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          MR_JSON="$(curl -fsSL --max-time 15 \
+            'https://gitlab.freedesktop.org/api/v4/projects/libfprint%2Flibfprint/merge_requests/547')"
+
+          STATE="$(printf '%s' "$MR_JSON" | jq -r '.state')"
+          TITLE="$(printf '%s' "$MR_JSON" | jq -r '.title')"
+          UPDATED="$(printf '%s' "$MR_JSON" | jq -r '.updated_at')"
+          MERGED_AT="$(printf '%s' "$MR_JSON" | jq -r '.merged_at // "n/a"')"
+          WEB_URL="$(printf '%s' "$MR_JSON" | jq -r '.web_url')"
+
+          echo "MR !547: state=${STATE} updated=${UPDATED} merged_at=${MERGED_AT}"
+
+          if [ "$STATE" = "opened" ]; then
+            echo "Upstream SDCP MR !547 is still open. Nothing to do."
+            exit 0
+          fi
+
+          EXISTING="$(gh issue list --repo "$REPO" --state all \
+            --search "Upstream libfprint MR !547 in:title" --json number --jq 'length')"
+          if [ "${EXISTING:-0}" -gt 0 ]; then
+            echo "Notification issue already exists. Skipping."
+            exit 0
+          fi
+
+          gh issue create --repo "$REPO" \
+            --title "Upstream libfprint MR !547 status changed: ${STATE}" \
+            --body "The upstream Freedesktop \`libfprint\` SDCP merge request has changed state:
+
+          - **MR:** [!547 — ${TITLE}](${WEB_URL})
+          - **State:** \`${STATE}\`
+          - **Merged at:** \`${MERGED_AT}\`
+          - **Last updated:** \`${UPDATED}\`
+
+          Once this lands in an official \`libfprint\` release and reaches distro packages (and includes the stability/device fixes), this community fork can be retired or archived."
