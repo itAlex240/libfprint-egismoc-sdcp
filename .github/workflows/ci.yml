@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            meson \
+            ninja-build \
+            pkg-config \
+            libglib2.0-dev \
+            libgusb-dev \
+            libssl-dev \
+            libgudev-1.0-dev \
+            libcairo2-dev \
+            libpixman-1-dev \
+            udev \
+            python3
+
+      - name: Configure and build (egismoc only)
+        run: |
+          meson setup build-egismoc \
+            -Ddrivers=egismoc \
+            -Ddoc=false \
+            -Dinstalled-tests=false \
+            -Dintrospection=false
+          ninja -C build-egismoc
+
+      - name: Run unit tests (egismoc + SDCP)
+        run: |
+          meson test -C build-egismoc --suite unit-tests --print-errorlogs
+
+      - name: Configure and build (all drivers)
+        run: |
+          meson setup build-all \
+            -Ddrivers=all \
+            -Ddoc=false \
+            -Dinstalled-tests=false \
+            -Dintrospection=false
+          ninja -C build-all

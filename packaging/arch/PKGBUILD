@@ -1,0 +1,55 @@
+# Maintainer: Alex Biedermann (itAlex240)
+pkgname=libfprint-egismoc-sdcp-git
+pkgver=1.94.9.r0.g0000000
+pkgrel=1
+pkgdesc="Library for fingerprint readers (community fork with EgisTec/LighTuning egismoc SDCP support and stability fixes)"
+arch=('x86_64')
+url="https://github.com/itAlex240/libfprint-egismoc-sdcp"
+license=('LGPL-2.1-or-later')
+depends=(
+  'glib2'
+  'libgusb'
+  'libgudev'
+  'openssl'
+  'pixman'
+)
+makedepends=(
+  'git'
+  'meson'
+  'ninja'
+  'gobject-introspection'
+  'python'
+)
+checkdepends=(
+  'cairo'
+)
+provides=(
+  'libfprint'
+  'libfprint-2.so=2-64'
+)
+conflicts=('libfprint')
+source=("${pkgname}::git+https://github.com/itAlex240/libfprint-egismoc-sdcp.git#branch=master")
+sha256sums=('SKIP')
+
+pkgver() {
+  cd "${pkgname}"
+  local ver
+  ver=$(grep -m1 "version:" meson.build | sed -E "s/.*'([^']+)'.*/\1/")
+  printf "%s.r%s.g%s" "${ver}" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  arch-meson "${pkgname}" build \
+    -Ddrivers=all \
+    -Ddoc=false \
+    -Dinstalled-tests=false
+  meson compile -C build
+}
+
+check() {
+  meson test -C build --suite unit-tests --print-errorlogs
+}
+
+package() {
+  meson install -C build --destdir "${pkgdir}"
+}

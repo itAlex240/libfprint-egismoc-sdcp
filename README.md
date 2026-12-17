@@ -2,12 +2,32 @@
 
 # libfprint-egismoc-sdcp (Community Fork)
 
-Actively maintained fork of [`TenSeventy7/libfprint-egismoc-sdcp`](https://github.com/TenSeventy7/libfprint-egismoc-sdcp) for EgisTec / LighTuning Match-on-Chip fingerprint sensors requiring **SDCP** (e.g. `1c7a:05a1` on Samsung Galaxy Book 3 Pro, `1c7a:0583`, `1c7a:0584`, etc.).
+[![CI](https://github.com/itAlex240/libfprint-egismoc-sdcp/actions/workflows/ci.yml/badge.svg)](https://github.com/itAlex240/libfprint-egismoc-sdcp/actions/workflows/ci.yml)
 
-Since the upstream fork has not merged PRs since July 2025, `master` in this repository integrates the key stability, suspend/resume, SDCP, and build fixes from open community pull requests.
+Actively maintained community fork of [`TenSeventy7/libfprint-egismoc-sdcp`](https://github.com/TenSeventy7/libfprint-egismoc-sdcp) for **EgisTec / LighTuning Match-on-Chip** fingerprint sensors requiring **SDCP** (Secure Device Connection Protocol) on Linux.
 
-## Included Fixes (on top of `TenSeventy7/libfprint-egismoc-sdcp`)
+Since the upstream fork has not merged PRs since July 2025, `master` in this repository bundles and tests the key stability, suspend/resume, SDCP, build, and new-device pull requests from the community.
 
+## Supported EgisTec / LighTuning USB IDs (`egismoc`)
+
+Check your sensor ID with `lsusb | grep -i 1c7a`:
+
+| USB ID | Protocol / Stages | Known Laptop Models |
+| :--- | :--- | :--- |
+| `1c7a:0582` | Type 1, 10 stages | EgisTec / LighTuning MoC |
+| `1c7a:0583` | Type 1, 15 stages | Acer / Asus / Lenovo laptops |
+| `1c7a:0584` | Type 1, 20 stages | Acer Swift Go 14 OLED, etc. |
+| `1c7a:0586` | Type 1, 20 stages | EgisTec / LighTuning MoC |
+| `1c7a:0587` | Type 1, 20 stages | EgisTec / LighTuning MoC |
+| `1c7a:05a1` | Type 2, 10 stages | Samsung Galaxy Book 3 Pro / Book 3 series |
+| `1c7a:05a5` | Type 2, 15 stages | EgisTec / LighTuning ETU906Axx-E |
+| `1c7a:05aa` | Type 2, 14 stages | Honor MagicBook Art 14 (2025) |
+| `1c7a:05b1` | Type 2, 15 stages | Fujitsu Lifebook UH-X (2024) |
+| `1c7a:05d5` | Type 2, 15 stages | Samsung Galaxy Book6 Ultra |
+
+## Included Fixes & Device Support (on top of `TenSeventy7/libfprint-egismoc-sdcp`)
+
+### Stability, SDCP & Build Fixes
 - **Build (`meson.build`):** Link the `egismoc` driver against OpenSSL so `-Ddrivers=egismoc` builds cleanly out of the box.
 - **USB power-down on close** ([PR #18](https://github.com/TenSeventy7/libfprint-egismoc-sdcp/pull/18) by `@itAlex240`): Reset the USB device on close so the sensor powers down cleanly after cancel instead of staying hot.
 - **Periodic sensor refresh during wait** ([PR #19](https://github.com/TenSeventy7/libfprint-egismoc-sdcp/pull/19) by `@itAlex240`): Periodically reset and re-arm the sensor during long identify waits (e.g. lockscreen) to prevent USB timeouts and overheating.
@@ -18,15 +38,40 @@ Since the upstream fork has not merged PRs since July 2025, `master` in this rep
   - Automatically reset and recover from stale cached SDCP claims instead of failing identify/enroll.
   - Store SDCP claim cache under `.libfprint/sdcp/` instead of polluting `/var/lib/fprint/`.
 
-## Building & Testing
+### Added Device Support
+- **`1c7a:05aa`** — Honor MagicBook Art 14 2025 ([PR #22](https://github.com/TenSeventy7/libfprint-egismoc-sdcp/pull/22) by `@gkanogiannis`)
+- **`1c7a:05b1`** — Fujitsu Lifebook UH-X ([PR #2](https://github.com/TenSeventy7/libfprint-egismoc-sdcp/pull/2) by `@obra`)
+- **`1c7a:05d5`** — Samsung Galaxy Book6 Ultra ([PR #11](https://github.com/TenSeventy7/libfprint-egismoc-sdcp/pull/11) by `@pritishtesla`)
+
+## Installation
+
+### Arch Linux / CachyOS / EndeavourOS
+A ready-to-use `PKGBUILD` (drop-in replacement for `libfprint`) is included in `packaging/arch/PKGBUILD`:
 
 ```bash
-meson setup build -Ddrivers=egismoc -Ddoc=false -Dinstalled-tests=false
-ninja -C build
-meson test -C build --suite unit-tests
+git clone https://github.com/itAlex240/libfprint-egismoc-sdcp.git
+cd libfprint-egismoc-sdcp/packaging/arch
+makepkg -si
+sudo systemctl restart fprintd
 ```
 
-To build all drivers instead of only `egismoc`, omit `-Ddrivers=egismoc`.
+### Building from Source (Ubuntu / Debian / Fedora / Other)
+
+```bash
+git clone https://github.com/itAlex240/libfprint-egismoc-sdcp.git
+cd libfprint-egismoc-sdcp
+meson setup build -Ddrivers=egismoc -Ddoc=false -Dinstalled-tests=false
+ninja -C build
+meson test -C build --suite unit-tests --print-errorlogs
+sudo ninja -C build install
+sudo ldconfig
+sudo systemctl restart fprintd
+```
+
+*(Omit `-Ddrivers=egismoc` if you want to build all libfprint drivers instead of only `egismoc`.)*
+
+### Credits
+Built on the original SDCP work by **Joshua Grisham**, [`TenSeventy7/libfprint-egismoc-sdcp`](https://github.com/TenSeventy7/libfprint-egismoc-sdcp), upstream `libfprint`, and community contributors (`@bobamend`, `@gkanogiannis`, `@obra`, `@pritishtesla`, `@itAlex240`).
 
 ---
 
