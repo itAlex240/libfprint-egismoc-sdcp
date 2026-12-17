@@ -28,6 +28,8 @@ jobs:
             libgudev-1.0-dev \
             libcairo2-dev \
             libpixman-1-dev \
+            libudev-dev \
+            systemd-dev \
             udev \
             python3
 
