@@ -2071,6 +2071,8 @@ egismoc_close (FpDevice *device)
    * immediately instead of staying energized and overheating while idle.
    */
   g_usb_device_reset (fpi_device_get_usb_device (device), NULL);
+  fpi_sdcp_device_reset_claim (FPI_SDCP_DEVICE (device));
+
 
   g_usb_device_release_interface (fpi_device_get_usb_device (device),
                                   0, 0, &error);
